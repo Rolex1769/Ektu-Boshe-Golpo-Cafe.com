@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Pro: Yield & ROI Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { darkBg: '#0f172a', darkCard: '#1e293b', darkBorder: '#334155' }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-slate-100 dark:bg-darkBg text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-300 font-sans">
+
+<div class="max-w-7xl mx-auto p-4 md:p-6">
+    
+    <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+        <div>
+            <h1 class="text-3xl font-extrabold text-indigo-700 dark:text-indigo-400">🍽️ Restaurant Pro Suite</h1>
+            <p class="text-slate-500 dark:text-slate-400">Professional Financial Planning & Yield Management</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <button onclick="toggleDarkMode()" class="p-2.5 bg-white dark:bg-darkCard rounded-xl shadow-md border dark:border-darkBorder hover:bg-gray-50 transition">
+                <span id="darkIcon">🌙</span>
+            </button>
+            <button onclick="exportToExcel()" class="bg-emerald-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg hover:bg-emerald-700 transition flex items-center gap-2">
+                📥 Export to Excel
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="bg-white dark:bg-darkCard p-6 rounded-2xl shadow-sm border-b-4 border-indigo-500">
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Est. Monthly Revenue</p>
+            <h2 class="text-2xl font-black mt-1">₹<span id="dashRevenue">0</span></h2>
+        </div>
+        <div class="bg-white dark:bg-darkCard p-6 rounded-2xl shadow-sm border-b-4 border-green-500">
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Est. Monthly Profit</p>
+            <h2 class="text-2xl font-black mt-1 text-green-600 dark:text-green-400">₹<span id="dashProfit">0</span></h2>
+        </div>
+        <div class="bg-white dark:bg-darkCard p-6 rounded-2xl shadow-sm border-b-4 border-yellow-500">
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Total Business ROI</p>
+            <h2 class="text-2xl font-black mt-1 text-yellow-600"><span id="dashROI">0</span>%</h2>
+        </div>
+        <div class="bg-white dark:bg-darkCard p-6 rounded-2xl shadow-sm border-b-4 border-orange-500">
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Payback Period</p>
+            <h2 class="text-2xl font-black mt-1"><span id="dashPayback">0</span> Mo.</h2>
+        </div>
+    </div>
+
+    <div class="grid lg:grid-cols-12 gap-8">
+        
+        <div class="lg:col-span-4 space-y-6">
+            <div class="bg-white dark:bg-darkCard p-6 rounded-2xl shadow-xl border dark:border-darkBorder">
+                <h2 class="text-xl font-bold mb-6 text-gray-800 dark:text-gray-100">💰 Item Cost Details</h2>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold mb-1.5 opacity-70 uppercase tracking-wider">Dish Name</label>
+                        <input id="itemName" type="text" placeholder="e.g. Pizza Margherita" class="w-full p-3 border dark:border-darkBorder dark:bg-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <div class="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl border border-blue-100 dark:border-blue-800">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="text-[10px] font-black uppercase text-blue-700 dark:text-blue-400 tracking-widest">Yield & Portion Calc</h3>
+                            <button onclick="toggleYield()" class="text-[10px] text-blue-600 underline">Switch to Manual</button>
+                        </div>
+                        <div id="yieldFields" class="space-y-3">
+                            <div>
+                                <label class="block text-[10px] font-bold opacity-70 uppercase mb-1">Total Weight/Qty Bought (e.g. 5kg)</label>
+                                <input id="totalQtyBought" type="number" placeholder="5" class="w-full p-2 text-sm border rounded-lg dark:bg-slate-800">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[10px] font-bold opacity-70 uppercase mb-1">Weight Per Plate</label>
+                                    <input id="qtyPerPlate" type="number" placeholder="0.25" class="w-full p-2 text-sm border rounded-lg dark:bg-slate-800">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold opacity-70 uppercase mb-1">Total Cost Paid</label>
+                                    <input id="bulkCost" type="number" placeholder="1200" class="w-full p-2 text-sm border rounded-lg dark:bg-slate-800" oninput="calculateRealFoodCost()">
+                                </div>
+                            </div>
+                            <div class="pt-2 border-t border-blue-200 dark:border-blue-800 text-[11px] font-bold text-blue-800 dark:text-blue-300">
+                                Real Food Cost per Plate: <span class="text-sm">₹<span id="calculatedFoodCost">0.00</span></span>
+                            </div>
+                        </div>
+                        <div id="manualFoodField" class="hidden">
+                            <label class="block text-[10px] font-bold opacity-70 uppercase mb-1">Manual Food Cost (₹)</label>
+                            <input id="foodCost" type="number" placeholder="Enter cost per plate" class="w-full p-2 border rounded-lg dark:bg-slate-800">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label class="block text-xs font-bold opacity-70 uppercase">Labour (₹)</label>
+                                <button onclick="toggleStaffHelper()" class="text-[10px] bg-indigo-100 dark:bg-indigo-900 text-indigo-700 px-1.5 py-0.5 rounded font-bold">HELP?</button>
+                            </div>
+                            <input id="labourCost" type="number" placeholder="Staff/plate" class="w-full p-3 border dark:border-darkBorder dark:bg-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1.5 opacity-70 uppercase">Overheads (₹)</label>
+                            <input id="overheadCost" type="number" placeholder="Rent/Gas" class="w-full p-3 border dark:border-darkBorder dark:bg-slate-800 rounded-xl outline-none">
+                        </div>
+                    </div>
+
+                    <div id="staffHelper" class="hidden bg-indigo-50 dark:bg-indigo-950/40 p-4 rounded-xl border border-indigo-200 dark:border-indigo-800">
+                        <input id="staffSalary" type="number" placeholder="Monthly Salary" class="w-full p-2 text-sm border rounded-lg mb-2 dark:bg-slate-800">
+                        <div class="grid grid-cols-2 gap-2 mb-2">
+                            <input id="staffDays" type="number" value="26" class="w-full p-2 text-sm border rounded-lg dark:bg-slate-800">
+                            <input id="staffItems" type="number" placeholder="Plates/Day" class="w-full p-2 text-sm border rounded-lg dark:bg-slate-800">
+                        </div>
+                        <button onclick="applyStaffCost()" class="w-full bg-indigo-600 text-white py-2 rounded-lg text-xs font-bold">Apply</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold mb-1.5 opacity-70 uppercase">Margin (%)</label>
+                            <input id="profitMargin" type="number" value="30" class="w-full p-3 border dark:border-darkBorder dark:bg-slate-800 rounded-xl outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1.5 opacity-70 uppercase tracking-wider">GST (%)</label>
+                            <select id="taxRate" class="w-full p-3 border dark:border-darkBorder dark:bg-slate-800 rounded-xl outline-none">
+                                <option value="0">0%</option>
+                                <option value="5">5%</option>
+                                <option value="12">12%</option>
+                                <option value="18">18%</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t dark:border-darkBorder">
+                        <label class="block text-xs font-bold mb-1.5 opacity-70 uppercase">Daily Sales</label>
+                        <input id="dailySales" type="number" placeholder="Plates sold per day" class="w-full p-3 border dark:border-darkBorder dark:bg-slate-800 rounded-xl outline-none mb-4">
+                        
+                        <label class="block text-xs font-bold mb-1.5 opacity-70 uppercase">Total Investment (₹)</label>
+                        <input id="investment" type="number" placeholder="Initial setup cost" class="w-full p-3 border dark:border-darkBorder dark:bg-slate-800 rounded-xl outline-none mb-4">
+                    </div>
+
+                    <div class="pt-2 space-y-3">
+                        <button onclick="addItem()" class="w-full bg-green-600 text-white font-bold py-4 rounded-xl hover:bg-green-700 shadow-lg">
+                            Add to Menu Inventory
+                        </button>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="fillExample()" class="bg-blue-100 dark:bg-blue-900/30 text-blue-700 py-2.5 rounded-xl font-bold">Example</button>
+                            <button onclick="resetForm()" class="bg-gray-100 dark:bg-slate-800 text-gray-600 py-2.5 rounded-xl font-bold">Reset</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-8 space-y-6">
+            <div class="bg-white dark:bg-darkCard rounded-2xl shadow-xl border dark:border-darkBorder overflow-hidden">
+                <div class="p-6 border-b dark:border-darkBorder flex justify-between items-center">
+                    <h2 class="text-xl font-bold">📋 Menu Inventory</h2>
+                    <span class="text-[10px] font-black bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full uppercase">Live Analysis</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-gray-50 dark:bg-slate-800 text-slate-400 uppercase text-[10px] font-black">
+                            <tr>
+                                <th class="px-6 py-4">Dish</th>
+                                <th class="px-6 py-4">Selling Price</th>
+                                <th class="px-6 py-4">Profit/Plate</th>
+                                <th class="px-6 py-4">Monthly Profit</th>
+                                <th class="px-6 py-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryBody" class="divide-y dark:divide-darkBorder"></tbody>
+                    </table>
+                    <div id="emptyMsg" class="p-20 text-center text-slate-400 italic">No items added yet.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let inventory = [];
+    let useYieldCalc = true;
+
+    function toggleDarkMode() {
+        document.documentElement.classList.toggle('dark');
+    }
+
+    function toggleYield() {
+        useYieldCalc = !useYieldCalc;
+        document.getElementById("yieldFields").classList.toggle("hidden");
+        document.getElementById("manualFoodField").classList.toggle("hidden");
+    }
+
+    function calculateRealFoodCost() {
+        const totalQty = Number(document.getElementById("totalQtyBought").value);
+        const qtyPerPlate = Number(document.getElementById("qtyPerPlate").value);
+        const totalPaid = Number(document.getElementById("bulkCost").value);
+
+        if (totalQty && qtyPerPlate && totalPaid) {
+            const platesProduced = totalQty / qtyPerPlate;
+            const costPerPlate = totalPaid / platesProduced;
+            document.getElementById("calculatedFoodCost").innerText = costPerPlate.toFixed(2);
+            return costPerPlate;
+        }
+        return 0;
+    }
+
+    function toggleStaffHelper() { document.getElementById("staffHelper").classList.toggle("hidden"); }
+
+    function applyStaffCost() {
+        const salary = Number(document.getElementById("staffSalary").value);
+        const days = Number(document.getElementById("staffDays").value);
+        const items = Number(document.getElementById("staffItems").value);
+        if (salary && items) {
+            document.getElementById("labourCost").value = ((salary / days) / items).toFixed(2);
+            toggleStaffHelper();
+        }
+    }
+
+    function addItem() {
+        const name = document.getElementById("itemName").value || "New Item";
+        const food = useYieldCalc ? calculateRealFoodCost() : Number(document.getElementById("foodCost").value);
+        const labour = Number(document.getElementById("labourCost").value);
+        const overhead = Number(document.getElementById("overheadCost").value);
+        const margin = Number(document.getElementById("profitMargin").value) / 100;
+        const taxRate = Number(document.getElementById("taxRate").value) / 100;
+        const sales = Number(document.getElementById("dailySales").value);
+        const invest = Number(document.getElementById("investment").value);
+
+        if (!food || !sales) return alert("Please calculate/enter food cost and daily sales.");
+
+        const totalCost = food + labour + overhead;
+        const preTaxPrice = totalCost / (1 - margin);
+        const finalPrice = preTaxPrice + (preTaxPrice * taxRate);
+        const monthlyProfit = (preTaxPrice - totalCost) * sales * 30;
+
+        inventory.push({ id: Date.now(), name, finalPrice, profit: preTaxPrice - totalCost, monthlyProfit, invest, revenue: finalPrice * sales * 30 });
+        renderTable();
+        updateDashboard();
+    }
+
+    function renderTable() {
+        const body = document.getElementById("inventoryBody");
+        document.getElementById("emptyMsg").classList.toggle("hidden", inventory.length > 0);
+        body.innerHTML = inventory.map(item => `
+            <tr class="dark:border-darkBorder">
+                <td class="px-6 py-4 font-bold text-indigo-600">${item.name}</td>
+                <td class="px-6 py-4 font-bold">₹${item.finalPrice.toFixed(2)}</td>
+                <td class="px-6 py-4 text-green-600">₹${item.profit.toFixed(2)}</td>
+                <td class="px-6 py-4 font-black">₹${item.monthlyProfit.toLocaleString()}</td>
+                <td class="px-6 py-4 text-right"><button onclick="deleteItem(${item.id})" class="text-red-500">✕</button></td>
+            </tr>
+        `).join('');
+    }
+
+    function updateDashboard() {
+        let rev = 0, prof = 0, inv = 0;
+        inventory.forEach(i => { rev += i.revenue; prof += i.monthlyProfit; inv = i.invest || inv; });
+        document.getElementById("dashRevenue").innerText = rev.toLocaleString();
+        document.getElementById("dashProfit").innerText = prof.toLocaleString();
+        if(inv > 0) {
+            document.getElementById("dashROI").innerText = ((prof / inv) * 100).toFixed(1);
+            document.getElementById("dashPayback").innerText = (inv / (prof || 1)).toFixed(1);
+        }
+    }
+
+    function deleteItem(id) { inventory = inventory.filter(i => i.id !== id); renderTable(); updateDashboard(); }
+
+    function fillExample() {
+        document.getElementById("itemName").value = "Butter Chicken";
+        document.getElementById("totalQtyBought").value = 5;
+        document.getElementById("qtyPerPlate").value = 0.25;
+        document.getElementById("bulkCost").value = 1500;
+        document.getElementById("labourCost").value = 25;
+        document.getElementById("overheadCost").value = 20;
+        document.getElementById("dailySales").value = 50;
+        document.getElementById("investment").value = 800000;
+        calculateRealFoodCost();
+    }
+
+    function resetForm() { location.reload(); }
+
+    function exportToExcel() {
+        let csv = "Item,Price,Profit/Plate,Monthly Profit\n" + inventory.map(i => `${i.name},${i.finalPrice},${i.profit},${i.monthlyProfit}`).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'Pricing_Report.csv';
+        a.click();
+    }
+</script>
+
+<footer class="bg-dark text-stone-400 py-12 mt-20 no-print">
+    <div class="max-w-7xl mx-auto px-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-12 border-b border-stone-800 pb-10">
+            
+            <div class="space-y-4">
+                <h3 class="text-white font-black text-xl tracking-tighter">Ektu Bose Golpo</h3>
+                <p class="text-xs leading-relaxed">
+                    Siliguri’s favorite spot for stories, snacks, and celebrations. Creating memories over coffee since 2021.
+                </p>
+                <div class="flex gap-4 text-white">
+                    <a href="#" class="hover:text-accent transition-colors"><i class="fab fa-instagram text-lg"></i></a>
+                    <a href="#" class="hover:text-accent transition-colors"><i class="fab fa-facebook text-lg"></i></a>
+                    <a href="#" class="hover:text-accent transition-colors"><i class="fab fa-whatsapp text-lg"></i></a>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <h4 class="text-white font-bold text-sm uppercase tracking-widest">Reach Us</h4>
+                <ul class="text-xs space-y-3">
+                    <li class="flex items-start gap-3">
+                        <i class="fas fa-map-marker-alt text-accent mt-1"></i>
+                        <span>Lake Town, Near Children's Park,<br>Siliguri, WB 734001</span>
+                    </li>
+                    <li class="flex items-center gap-3">
+                        <i class="fas fa-phone-alt text-accent"></i>
+                        <a href="tel:+919876543210" class="hover:text-white">+91 98765 43210</a>
+                    </li>
+                    <li class="flex items-center gap-3">
+                        <i class="fas fa-envelope text-accent"></i>
+                        <a href="mailto:hello@ektubosegolpo.com" class="hover:text-white">hello@ektubosegolpo.com</a>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="space-y-4">
+                <h4 class="text-white font-bold text-sm uppercase tracking-widest">Opening Hours</h4>
+                <div class="text-xs space-y-2">
+                    <p class="flex justify-between"><span>Mon - Fri:</span> <span class="text-white">11:00 AM - 10:00 PM</span></p>
+                    <p class="flex justify-between"><span>Sat - Sun:</span> <span class="text-white">10:00 AM - 11:30 PM</span></p>
+                </div>
+                <div class="mt-6 pt-4 border-t border-stone-800 flex items-center gap-4">
+                    <img src="https://fssai.gov.in/upload/knowledge_hub/1117705b4339fa3e722FSSAI-logo-min+line.png" 
+                         alt="FSSAI Logo" class="h-8 w-auto brightness-0 invert opacity-80">
+                    <div class="text-[9px] leading-tight">
+                        <p class="text-white font-bold">FSSAI LICENSED</p>
+                        <p>No: 2285191001064</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <h4 class="text-white font-bold text-sm uppercase tracking-widest">Quick Links</h4>
+                <ul class="text-xs space-y-2 font-medium">
+                    <li><a href="#" class="hover:text-accent transition-colors">Refund & Cancellation</a></li>
+                    <li><a href="#" class="hover:text-accent transition-colors">Privacy Policy</a></li>
+                    <li><a href="#" class="hover:text-accent transition-colors">Feedback Form</a></li>
+                    <li><a href="#" class="hover:text-accent transition-colors">Corporate Booking</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-[10px] font-bold uppercase tracking-widest">
+            <p>© 2025 Ektu Bose Golpo. All Rights Reserved.</p>
+            <p>Created with <i class="fas fa-heart text-red-600 mx-1"></i> by Ronit Raj Singh</p>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>
